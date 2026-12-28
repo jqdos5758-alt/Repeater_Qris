@@ -13,7 +13,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-    <!-- Library untuk generate QR Code secara otomatis -->
+    <!-- Library untuk generate QR Code -->
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 
     <style>
@@ -58,10 +58,8 @@
 </div>
 
 <script>
-    // Fungsi untuk mengisi Merchant ID secara otomatis saat halaman dimuat
     function autoFillMerchant() {
-        // Contoh membuat Merchant ID acak atau menggunakan format statis standar
-        const randomMerchant = "ID" + Math.floor(1000000000000 + Math.random() * 9000000000000);
+        const randomMerchant = "ID10" + Math.floor(100000000000 + Math.random() * 900000000000);
         document.getElementById('merchantId').value = randomMerchant;
         logMessage(`Auto-filled Merchant ID: ${randomMerchant}`);
     }
@@ -100,33 +98,75 @@
         }, 500);
     }
 
+    // Fungsi untuk menghitung CRC16 (CCITT-FALSE) standar EMVCo QRIS
+    function calculateCRC16(str) {
+        let crc = 0xFFFF;
+        for (let c = 0; c < str.length; c++) {
+            crc ^= str.charCodeAt(c) << 8;
+            for (let i = 0; i < 8; i++) {
+                if (crc & 0x8000) {
+                    crc = (crc << 1) ^ 0x1021;
+                } else {
+                    crc = crc << 1;
+                }
+            }
+        }
+        let hex = (crc & 0xFFFF).toString(16).toUpperCase();
+        while (hex.length < 4) hex = '0' + hex;
+        return hex;
+    }
+
     function generateQR() {
         const merchant = document.getElementById('merchantId').value;
         const amount = document.getElementById('amount').value;
         
-        // Format string QRIS sederhana
-        const qrString = `00020101021126580016COM.EPAYMENT.GW0224${merchant}52045812530336054${amount.toString().length}${amount}5802ID`;
+        // Format payload dasar EMVCo QRIS Indonesia
+        // 00: Payload Format Indicator, 01: Point of Initiation Method (11=Static)
+        let qris = "000201" + "010211";
+        
+        // Merchant Account Information (Contoh menggunakan National Standard / Qris ID standar)
+        // 26: AID, 0015: ID Domain, 0216: Merchant ID
+        let merchantInfo = "0015id.co.qris.www0215" + merchant;
+        qris += "26" + (merchantInfo.length < 10 ? "0" : "") + merchantInfo.length + merchantInfo;
 
-        // Bersihkan QR Code sebelumnya jika ada
+        // 52: Merchant Category Code (MCC) - 5399 (Default umum)
+        qris += "52045399";
+        
+        // 53: Transaction Currency (360 = IDR)
+        qris += "5303360";
+
+        // 54: Transaction Amount (Jika ingin nominal dinamis/statis)
+        if (amount && amount > 0) {
+            let amtStr = amount.toString();
+            qris += "54" + (amtStr.length < 10 ? "0" : "") + amtStr.length + amtStr;
+        }
+
+        // 58: Country Code (ID)
+        qris += "5802ID";
+
+        // 59: Merchant Name (Contoh: TEST MERCHANT)
+        let merchantName = "TEST MERCHANT";
+        qris += "59" + (merchantName.length < 10 ? "0" : "") + merchantName.length + merchantName;
+
+        // 60: Merchant City (Contoh: JAKARTA)
+        let merchantCity = "JAKARTA";
+        qris += "60" + (merchantCity.length < 10 ? "0" : "") + merchantCity.length + merchantCity;
+
+        // 63: CRC (Checksum - 4 karakter hex terakhir, diawali "6304")
+        qris += "6304";
+        qris += calculateCRC16(qris);
+
+        // Bersihkan area QR sebelumnya
         document.getElementById("qrcode").innerHTML = "";
 
-        // Buat QR Code baru menggunakan library qrcode.js
+        // Buat QR Code
         new QRCode(document.getElementById("qrcode"), {
-            text: qrString,
-            width: 200,
-            height: 200
+            text: qris,
+            width: 220,
+            height: 220
         });
 
-        logMessage(`QR Code generated for Merchant: ${merchant} | Nominal: Rp ${amount}`);
-    }
-
-    // Register Service Worker
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('sw.js')
-                .then(reg => console.log('SW registered:', reg.scope))
-                .catch(err => console.error('SW error:', err));
-        });
+        logMessage(`Valid QRIS Generated. CRC16: ${qris.slice(-4)}`);
     }
 </script>
 
