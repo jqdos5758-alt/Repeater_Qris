@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qris-suite-v2';
+const CACHE_NAME = 'qris-suite-v3';
 const ASSETS = [
   './',
   './index.html',
