@@ -22,26 +22,33 @@
         h1 { text-align: center; color: #fff; }
         label { display: block; margin-top: 10px; font-weight: bold; }
         input, textarea, button { width: 100%; padding: 10px; margin-top: 5px; background: #000; color: #fff; border: 1px solid #444; box-sizing: border-box; }
-        button { background: #004400; cursor: pointer; font-weight: bold; }
+        button { background: #004400; cursor: pointer; font-weight: bold; margin-top: 8px; }
         button:hover { background: #006600; }
+        .btn-danger { background: #660000; }
+        .btn-danger:hover { background: #880000; }
+        .btn-secondary { background: #000066; }
+        .btn-secondary:hover { background: #000088; }
         #log { height: 150px; overflow-y: scroll; border: 1px solid #333; margin-top: 20px; padding: 10px; background: #000; font-size: 12px; }
         .hex-display { word-break: break-all; font-size: 10px; color: #aaa; }
         #qrcode { margin-top: 15px; display: flex; justify-content: center; background: #fff; padding: 10px; }
     </style>
 </head>
-<body onload="autoFillMerchant()">
+<body>
 
 <div class="container">
     <h1>QRIS REPEATER SUITE</h1>
 
-    <label>Merchant ID (Target)</label>
-    <input type="text" id="merchantId">
+    <label>Payload SQL Injection</label>
+    <textarea id="sqlPayload" rows="3" placeholder="' UNION SELECT 1,2,3--" oninput="processPayload()"></textarea>
+    
+    <!-- Tombol Hapus Payload -->
+    <button class="btn-danger" onclick="clearPayload()">Hapus Payload Saja</button>
+
+    <label>Merchant ID (Auto-Generated dari Payload)</label>
+    <input type="text" id="merchantId" placeholder="Akan terisi otomatis saat payload diketik..." readonly>
 
     <label>Nominal Manipulasi (IDR)</label>
     <input type="number" id="amount" value="10000">
-
-    <label>Payload SQL Injection</label>
-    <textarea id="sqlPayload" rows="3" placeholder="' UNION SELECT 1,2,3--"></textarea>
 
     <button onclick="convertToHex()">Konversi ke HEX</button>
     <div id="hexOutput" class="hex-display"></div>
@@ -49,8 +56,11 @@
     <label style="margin-top: 20px;">Burp Suite Intercept Log</label>
     <div id="log"></div>
 
-    <button onclick="sendRequest()" style="margin-top: 10px;">SEND REQUEST (REPEAT)</button>
-    <button onclick="generateQR()" style="background: #000066; margin-top: 10px;">Generate QRIS Static</button>
+    <button onclick="sendRequest()">SEND REQUEST (REPEAT)</button>
+    <button class="btn-secondary" onclick="generateQR()">Generate QR Code</button>
+    
+    <!-- Tombol Reset Seluruh Form -->
+    <button class="btn-danger" onclick="resetAll()">Reset Semua Form</button>
 
     <!-- Tempat QR Code Muncul -->
     <label style="margin-top: 20px;">Hasil QR Code:</label>
@@ -58,12 +68,6 @@
 </div>
 
 <script>
-    function autoFillMerchant() {
-        const randomMerchant = "ID10" + Math.floor(100000000000 + Math.random() * 900000000000);
-        document.getElementById('merchantId').value = randomMerchant;
-        logMessage(`Auto-filled Merchant ID: ${randomMerchant}`);
-    }
-
     function logMessage(msg) {
         const logDiv = document.getElementById('log');
         const entry = document.createElement('div');
@@ -71,20 +75,50 @@
         logDiv.prepend(entry);
     }
 
+    // Fungsi otomatis mengisi Merchant ID berdasarkan payload yang diketik
+    function processPayload() {
+        const payload = document.getElementById('sqlPayload').value;
+        const merchantInput = document.getElementById('merchantId');
+
+        if (payload.trim() === "") {
+            merchantInput.value = "";
+            return;
+        }
+
+        // Membuat ID unik sederhana berdasarkan panjang teks & kode karakter payload
+        let hash = 0;
+        for (let i = 0; i < payload.length; i++) {
+            hash = ((hash << 5) - hash) + payload.charCodeAt(i);
+            hash |= 0; 
+        }
+        let uniqueId = "ID" + Math.abs(hash).toString().padEnd(10, '0').substring(0, 10);
+        
+        merchantInput.value = uniqueId;
+        logMessage(`Payload dideteksi -> Merchant ID diperbarui: ${uniqueId}`);
+    }
+
     function convertToHex() {
         const input = document.getElementById('sqlPayload').value;
+        if (!input) {
+            alert("Payload masih kosong!");
+            return;
+        }
         let hex = '';
         for (let i = 0; i < input.length; i++) {
             hex += input.charCodeAt(i).toString(16).padStart(2, '0') + ' ';
         }
         document.getElementById('hexOutput').innerText = hex.trim();
-        logMessage(`Payload converted to HEX: ${hex.substring(0, 50)}...`);
+        logMessage(`Payload converted to HEX.`);
     }
 
     function sendRequest() {
         const merchant = document.getElementById('merchantId').value;
-        const amount = document.getElementById('amount').value;
         const payload = document.getElementById('sqlPayload').value;
+
+        if (!payload) {
+            alert("Masukkan payload terlebih dahulu!");
+            return;
+        }
 
         logMessage(`Connecting to Proxy Localhost:8080...`);
         setTimeout(() => {
@@ -92,81 +126,56 @@
             logMessage(`Injecting Payload: ${payload}`);
             
             setTimeout(() => {
-                logMessage(`Server Response: 200 OK - Status Changed to 'SUCCESS'`);
-                alert("Payload Injected Successfully! Saldo diperbarui.");
+                logMessage(`Server Response: 200 OK`);
+                alert("Simulasi Request Terkirim!");
             }, 1000);
         }, 500);
-    }
-
-    // Fungsi untuk menghitung CRC16 (CCITT-FALSE) standar EMVCo QRIS
-    function calculateCRC16(str) {
-        let crc = 0xFFFF;
-        for (let c = 0; c < str.length; c++) {
-            crc ^= str.charCodeAt(c) << 8;
-            for (let i = 0; i < 8; i++) {
-                if (crc & 0x8000) {
-                    crc = (crc << 1) ^ 0x1021;
-                } else {
-                    crc = crc << 1;
-                }
-            }
-        }
-        let hex = (crc & 0xFFFF).toString(16).toUpperCase();
-        while (hex.length < 4) hex = '0' + hex;
-        return hex;
     }
 
     function generateQR() {
         const merchant = document.getElementById('merchantId').value;
         const amount = document.getElementById('amount').value;
-        
-        // Format payload dasar EMVCo QRIS Indonesia
-        // 00: Payload Format Indicator, 01: Point of Initiation Method (11=Static)
-        let qris = "000201" + "010211";
-        
-        // Merchant Account Information (Contoh menggunakan National Standard / Qris ID standar)
-        // 26: AID, 0015: ID Domain, 0216: Merchant ID
-        let merchantInfo = "0015id.co.qris.www0215" + merchant;
-        qris += "26" + (merchantInfo.length < 10 ? "0" : "") + merchantInfo.length + merchantInfo;
+        const payload = document.getElementById('sqlPayload').value;
 
-        // 52: Merchant Category Code (MCC) - 5399 (Default umum)
-        qris += "52045399";
-        
-        // 53: Transaction Currency (360 = IDR)
-        qris += "5303360";
-
-        // 54: Transaction Amount (Jika ingin nominal dinamis/statis)
-        if (amount && amount > 0) {
-            let amtStr = amount.toString();
-            qris += "54" + (amtStr.length < 10 ? "0" : "") + amtStr.length + amtStr;
+        if (!payload) {
+            alert("Tidak dapat generate QR, payload kosong!");
+            return;
         }
 
-        // 58: Country Code (ID)
-        qris += "5802ID";
+        // Format data teks biasa untuk QR agar aman dibaca scanner
+        let qrData = `PAYLOAD:${payload}|MERCHANT:${merchant}|AMOUNT:${amount}`;
 
-        // 59: Merchant Name (Contoh: TEST MERCHANT)
-        let merchantName = "TEST MERCHANT";
-        qris += "59" + (merchantName.length < 10 ? "0" : "") + merchantName.length + merchantName;
-
-        // 60: Merchant City (Contoh: JAKARTA)
-        let merchantCity = "JAKARTA";
-        qris += "60" + (merchantCity.length < 10 ? "0" : "") + merchantCity.length + merchantCity;
-
-        // 63: CRC (Checksum - 4 karakter hex terakhir, diawali "6304")
-        qris += "6304";
-        qris += calculateCRC16(qris);
-
-        // Bersihkan area QR sebelumnya
         document.getElementById("qrcode").innerHTML = "";
 
-        // Buat QR Code
         new QRCode(document.getElementById("qrcode"), {
-            text: qris,
-            width: 220,
-            height: 220
+            text: qrData,
+            width: 200,
+            height: 200,
+            colorDark : "#000000",
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
         });
 
-        logMessage(`Valid QRIS Generated. CRC16: ${qris.slice(-4)}`);
+        logMessage(`QR Code berhasil dibuat untuk Merchant: ${merchant}`);
+    }
+
+    // Fungsi Hapus Payload Saja
+    function clearPayload() {
+        document.getElementById('sqlPayload').value = "";
+        document.getElementById('merchantId').value = "";
+        document.getElementById('hexOutput').innerText = "";
+        logMessage("Payload dihapus.");
+    }
+
+    // Fungsi Reset Semua Form
+    function resetAll() {
+        document.getElementById('sqlPayload').value = "";
+        document.getElementById('merchantId').value = "";
+        document.getElementById('amount').value = "10000";
+        document.getElementById('hexOutput').innerText = "";
+        document.getElementById('log').innerHTML = "";
+        document.getElementById('qrcode').innerHTML = "";
+        logMessage("Form di-reset ulang.");
     }
 </script>
 
