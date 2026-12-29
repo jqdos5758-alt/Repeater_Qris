@@ -1,5 +1,5 @@
-const CACHE = 'qris-v6';
-const ASSETS = ['./', './index.html', './manifest.json', './lib/qrcode.js', './lib/jsQR.js', './icon-192.png', './icon-512.png'];
+const CACHE = 'qris-v7';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
