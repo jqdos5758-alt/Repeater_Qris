@@ -12,8 +12,39 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-<script src="lib/qrcode.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'"></script>
-<script src="lib/jsQR.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'"></script>
+<script>
+window.QR_ENC = false;
+(function () {
+  const ENC = ['lib/qrcode.js',
+    'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+    'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.js'];
+  const DEC = ['lib/jsQR.js',
+    'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
+    'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
+
+  function chain(list, probe, flag) {
+    let i = 0;
+    return function attempt() {
+      if (probe()) { window[flag] = true; return Promise.resolve(); }
+      if (i >= list.length) return Promise.reject(new Error('semua sumber gagal'));
+      const src = list[i++];
+      return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => probe() ? res() : rej(new Error('bukan pustaka: ' + src));
+        s.onerror = () => rej(new Error('gagal muat: ' + src));
+        document.head.appendChild(s);
+      }).catch(e => { console.warn(e.message); return attempt(); });
+    };
+  }
+
+  window.loadEncoder = chain(ENC, () => typeof qrcode === 'function', 'QR_ENC');
+  window.loadDecoder = chain(DEC, () => typeof jsQR === 'function', 'QR_DEC');
+  window.loadEncoder().catch(() => {});
+  window.loadDecoder().catch(() => {});
+})();
+</script>
 
 <style>
 :root { --bg:#0a0a0a; --panel:#151515; --line:#2e2e2e; --fg:#00ff66; --dim:#888; --white:#fff; --red:#ff3b3b; }
@@ -63,6 +94,14 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
 .patchgrid { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .patchgrid label { display:flex; align-items:center; gap:5px; margin:0; font-size:11px; font-weight:400; color:var(--fg); border:1px solid var(--line); padding:4px 7px; }
 .patchgrid input { width:auto; margin:0; }
+.randbox { border:1px solid var(--line); padding:10px; margin-top:10px; }
+.rgrid { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.rgrid label { display:flex; align-items:center; gap:5px; margin:0; font-size:11px; font-weight:400; color:var(--fg); border:1px solid var(--line); padding:4px 7px; }
+.rgrid input { width:auto; margin:0; }
+.batchgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:10px; }
+.bcell { background:#fff; padding:8px; }
+.bcell canvas { width:100%; height:auto; image-rendering:pixelated; }
+.bcell button { margin-top:6px; }
 .stats { font-size:11px; color:var(--dim); margin-top:8px; }
 .warn { color:#ffaa00; font-size:11px; margin-top:8px; line-height:1.45; }
 #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:20px; background:#002b00; border:1px solid var(--fg); color:var(--fg); padding:10px 16px; font-size:12px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:99; max-width:90vw; }
@@ -138,6 +177,21 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
       <div><label>ECC</label><select id="ecc"><option>L</option><option selected>M</option><option>Q</option><option>H</option></select></div>
       <div><label>Ukuran modul</label><input type="number" id="mod" value="6" min="2" max="16"></div>
     </div>
+
+    <div class="randbox" id="randBox" style="display:none">
+      <label>Acak Angka</label>
+      <div class="rgrid" id="randGrid"></div>
+      <label class="chk"><input type="checkbox" id="randInText"> ikut acak digit di dalam teks</label>
+      <div class="row">
+        <button class="b-blue" onclick="randomizeSelected()">Acak Terpilih</button>
+        <button class="b-blue" onclick="randomizeAmount()">Acak Nominal</button>
+      </div>
+      <div class="row">
+        <input type="number" id="randCount" value="6" min="1" max="12">
+        <button class="b-blue" onclick="batchRandom()">Acak &amp; Generate N</button>
+      </div>
+    </div>
+
     <label class="chk"><input type="checkbox" id="stripNL" checked> buang baris baru dari payload</label>
 
     <button onclick="convertHex()">Konversi ke HEX</button>
@@ -149,6 +203,7 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
     <legend>4. HASIL</legend>
     <div id="qr"></div>
     <div id="raw"></div>
+    <div id="batch" class="batchgrid"></div>
     <div class="row">
       <button class="b-blue" onclick="copyPayload()">Salin</button>
       <button class="b-blue" onclick="download('png')">PNG</button>
@@ -158,6 +213,7 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
       <button class="b-blue" onclick="savePreset()">Simpan Preset</button>
       <button class="b-blue" onclick="sendRequest()">Kirim ke Proxy</button>
     </div>
+    <button class="b-blue" onclick="reloadEncoder()">Muat Ulang Encoder</button>
     <div id="verify" class="badge idle">belum ada output</div>
     <label>Log</label>
     <div id="log"></div>
@@ -200,7 +256,7 @@ let model = null, streaming = false, rafId = null, detector = null, stream = nul
 
 const KNOWN = {'00':'Payload Format','01':'Point of Initiation','26':'Merchant Account','51':'Merchant Account 51','52':'MCC','53':'Currency','54':'Amount','55':'Tip Indicator','56':'Tip Fixed','57':'Tip Percent','58':'Country','59':'Merchant Name','60':'Merchant City','61':'Postal','62':'Additional Data','63':'CRC','64':'Language','80':'Unreserved 80'};
 
-if (typeof qrcode === 'function') qrcode.stringToBytes = s => Array.from(enc.encode(s));
+function patchUtf8() { if (typeof qrcode === 'function') qrcode.stringToBytes = s => Array.from(enc.encode(s)); }
 
 function toast(msg, err) {
   const t = $('toast');
@@ -214,6 +270,11 @@ function log(msg) {
   const d = document.createElement('div');
   d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
   $('log').prepend(d);
+}
+
+function reloadEncoder() {
+  loadEncoder().then(() => { patchUtf8(); toast('encoder siap'); log('encoder dimuat ulang'); })
+    .catch(() => { toast('encoder gagal dimuat', true); log('encoder gagal: semua sumber ditolak'); });
 }
 
 /* ---------- primitif ---------- */
@@ -277,6 +338,7 @@ function parse(s) {
 
 const getTag = (l, t) => { const f = (l || []).find(x => x.tag === t); return f ? (f.val || '') : ''; };
 const serialize = l => l.map(n => tlv(n.tag, n.subs ? serialize(n.subs) : n.val)).join('');
+const hasTemplate = l => (l || []).some(n => { const t = Number(n.tag); return t >= 2 && t <= 51; });
 
 function setTag(tag, val) {
   if (!model) model = [];
@@ -325,6 +387,7 @@ async function startCamera() {
   if (streaming) return;
   if (!navigator.mediaDevices?.getUserMedia) { toast('browser tidak mendukung kamera', true); return; }
   try {
+    await loadDecoder().catch(() => {});
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
     video.srcObject = stream; video.style.display = 'block'; await video.play();
     streaming = true; $('btnCam').disabled = true; $('btnStop').disabled = false;
@@ -357,6 +420,7 @@ async function tick() {
 }
 
 async function decodeBitmap(bmp) {
+  try { await loadDecoder(); } catch (e) { log('decoder tidak tersedia'); }
   const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
   sc.width = w; sc.height = h; sctx.drawImage(bmp, 0, 0, w, h);
@@ -420,13 +484,14 @@ function renderTlv() {
   $('addBox').style.display = show ? 'flex' : 'none';
   $('editAct').style.display = show ? 'flex' : 'none';
   $('patchWrap').style.display = show && $('mode').value === 'patch' ? 'block' : 'none';
-  if (!show) { $('stats').textContent = '—'; renderPatch(); return; }
+  if (!show) { $('stats').textContent = '—'; renderPatch(); renderRandom(); return; }
 
   model.forEach(n => {
     tbody.appendChild(row(n, null));
     n.subs?.forEach(s => tbody.appendChild(row(s, n)));
   });
   renderPatch();
+  renderRandom();
 }
 
 function row(node, parent) {
@@ -492,6 +557,7 @@ function renderPatch() {
 }
 
 function addTagRow() {
+  if (!model) model = [];
   const tag = $('addTag').value, val = $('addVal').value;
   if (!/^\d{2}$/.test(tag)) return toast('tag harus 2 digit', true);
   if (byteLen(val) > 99) return toast('nilai maks 99 byte', true);
@@ -553,7 +619,7 @@ function onPayload() {
   const p = $('payload').value;
   if (!p.trim()) return;
   if (!model) { model = [{ tag: '00', val: '01' }]; renderTlv(); }
-  if (!getTag(model, '26')) setSub('26', '00', 'ID.CO.QRIS.WWW');
+  if (!hasTemplate(model)) setSub('26', '00', 'ID.CO.QRIS.WWW');
   if (!getTag(model, '52')) setTag('52', '5812');
   if (!getTag(model, '53')) setTag('53', '360');
   if (!getTag(model, '58')) setTag('58', 'ID');
@@ -578,6 +644,96 @@ function convertHex() {
   const v = $('payload').value;
   if (!v) return toast('payload kosong', true);
   $('hex').textContent = Array.from(enc.encode(v)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+}
+
+/* ---------- randomizer ---------- */
+function randDigits(orig) {
+  let out = '';
+  for (let i = 0; i < orig.length; i++) {
+    const lo = (i === 0 && orig[0] !== '0') ? 1 : 0;
+    out += Math.floor(Math.random() * (10 - lo)) + lo;
+  }
+  return out;
+}
+
+const randInText = s => s.replace(/[0-9]/g, () => String(Math.floor(Math.random() * 10)));
+
+function targets() {
+  const out = [];
+  if (!model) return out;
+  model.forEach(n => {
+    if (['00', '01', '52', '53', '58', '63'].includes(n.tag)) return;
+    if (n.subs) { n.subs.forEach(s => { if (s.tag !== '00') out.push({ path: `${n.tag}/${s.tag}`, val: s.val }); }); return; }
+    out.push({ path: n.tag, val: n.val });
+  });
+  return out;
+}
+
+function renderRandom() {
+  const box = $('randGrid');
+  if (!box) return;
+  const prev = [...document.querySelectorAll('.rchk:checked')].map(c => c.value);
+  box.innerHTML = '';
+  const list = targets().filter(t => /\d/.test(t.val));
+  $('randBox').style.display = list.length ? 'block' : 'none';
+  list.forEach(t => {
+    const lb = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'rchk'; cb.value = t.path;
+    cb.checked = prev.includes(t.path) || t.path === '62/01';
+    lb.append(cb, document.createTextNode(`${t.path} (${t.val.length})`));
+    box.appendChild(lb);
+  });
+}
+
+function mutateSelected() {
+  const sel = [...document.querySelectorAll('.rchk:checked')].map(c => c.value);
+  const inText = $('randInText').checked;
+  if (!sel.length) throw new Error('pilih minimal satu tag untuk diacak');
+  sel.forEach(p => {
+    const [t, s] = p.split('/');
+    const apply = v => /^\d+$/.test(v) ? randDigits(v) : (inText ? randInText(v) : v);
+    if (s) { const par = model.find(n => n.tag === t); const node = par?.subs?.find(x => x.tag === s); if (node) node.val = apply(node.val); }
+    else { const n = model.find(x => x.tag === t); if (n && !n.subs) n.val = apply(n.val); }
+  });
+}
+
+function randomizeSelected() {
+  try { mutateSelected(); renderTlv(); applyModel(); toast('angka diacak'); }
+  catch (e) { toast(e.message, true); }
+}
+
+function randomizeAmount() {
+  if (!model) return toast('TLV kosong', true);
+  const v = String(Math.floor(Math.random() * 99000) + 1000);
+  setTag('54', v); setTag('01', '12');
+  $('amountMode').value = 'none';
+  renderTlv(); applyModel();
+  toast('nominal jadi Rp ' + v);
+}
+
+function batchRandom() {
+  const n = Math.min(12, Math.max(1, Number($('randCount').value) || 6));
+  try {
+    if (!document.querySelector('.rchk:checked')) throw new Error('pilih minimal satu tag');
+    const grid = $('batch');
+    grid.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      mutateSelected();
+      const out = renderQR(build(), $('ecc').value, Math.min(8, Math.max(2, Number($('mod').value) || 6)));
+      const cell = document.createElement('div');
+      cell.className = 'bcell';
+      cell.appendChild(out.canvas);
+      const dl = document.createElement('button');
+      dl.className = 'b-blue'; dl.textContent = 'PNG';
+      dl.onclick = () => { const a = document.createElement('a'); a.href = out.canvas.toDataURL('image/png'); a.download = `qris-${Date.now()}-${i}.png`; a.click(); };
+      cell.appendChild(dl);
+      grid.appendChild(cell);
+    }
+    renderTlv(); applyModel();
+    log(`batch ${n} QR`);
+    toast(n + ' QR dibuat');
+  } catch (e) { toast(e.message, true); }
 }
 
 /* ---------- builder ---------- */
@@ -656,7 +812,14 @@ function renderQR(data, ecc, modPx) {
 
 let lastOut = null;
 
-function generate() {
+async function generate() {
+  try { await loadEncoder(); patchUtf8(); }
+  catch (e) {
+    setBadge($('verify'), 'encoder gagal dimuat', 'bad');
+    toast('encoder tidak bisa dimuat, cek folder lib/', true);
+    return;
+  }
+
   $('raw').textContent = '';
   const mode = $('mode').value;
 
@@ -812,6 +975,7 @@ function resetAll() {
   if (streaming) stopCamera();
   ['payload', 'merchantId', 'merchantPan', 'merchantName', 'merchantCity', 'mcc', 'amount'].forEach(i => $(i).value = '');
   $('qr').innerHTML = ''; $('raw').textContent = ''; $('hex').textContent = ''; $('log').innerHTML = '';
+  $('batch').innerHTML = '';
   model = null; lastRaw = ''; lastOut = null;
   renderTlv();
   setBadge($('scan'), 'belum ada hasil scan', 'idle');
@@ -850,7 +1014,9 @@ document.addEventListener('paste', e => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(e => log('SW gagal: ' + e.message));
   }
-  log('siap · ' + (typeof jsQR === 'function' ? 'decoder ok' : 'decoder GAGAL') + ' · ' + (typeof qrcode === 'function' ? 'encoder ok' : 'encoder GAGAL'));
+  loadEncoder().then(() => { patchUtf8(); log('encoder siap'); })
+    .catch(() => log('encoder GAGAL — cek lib/qrcode.js atau jaringan'));
+  log('siap · ' + (typeof jsQR === 'function' ? 'decoder ok' : 'decoder belum dimuat'));
 })();
 </script>
 </body>
