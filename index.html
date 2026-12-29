@@ -7,7 +7,7 @@
 
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#001a00">
-<meta name="description" content="QRIS Repeater Suite - scan, decode, edit TLV, injeksi, generate QRIS">
+<meta name="description" content="QRIS Repeater Suite - scan, decode, preset acak, generate QRIS">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,13 +16,17 @@
 window.QR_ENC = false;
 window.QR_DEC = false;
 (function () {
-  const ENC = ['lib/qrcode.js',
+  const ENC = [
+    'lib/qrcode.js',
     'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
     'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.js'];
-  const DEC = ['lib/jsQR.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.js'
+  ];
+  const DEC = [
+    'lib/jsQR.js',
     'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
-    'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
+    'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'
+  ];
 
   function chain(list, probe, flag) {
     let i = 0;
@@ -65,11 +69,10 @@ button:disabled { background:#1a1a1a; color:#555; cursor:not-allowed; }
 .b-red { background:#4d0000; } .b-red:hover { background:#7a0000; }
 .b-blue { background:#000d4d; } .b-blue:hover { background:#00197a; }
 .mini { width:auto; padding:2px 7px; font-size:11px; margin:0 0 0 6px; background:#400; }
-.mini:hover { background:#700; }
 .row { display:flex; gap:8px; } .row > * { flex:1; min-width:0; }
 .chk { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--dim); }
 .chk input { width:auto; margin:0; flex:0 0 auto; }
-#log { height:130px; overflow-y:auto; border:1px solid var(--line); margin-top:8px; padding:8px; background:#000; font-size:11px; line-height:1.5; }
+#log { height:120px; overflow-y:auto; border:1px solid var(--line); margin-top:8px; padding:8px; background:#000; font-size:11px; line-height:1.5; }
 #video { width:100%; margin-top:8px; background:#000; border:1px solid var(--line); display:none; }
 #drop { border:1px dashed var(--line); padding:14px; text-align:center; font-size:11px; color:var(--dim); margin-top:8px; }
 #drop.over { border-color:var(--fg); color:var(--fg); }
@@ -83,166 +86,114 @@ td,th { border:1px solid var(--line); padding:3px 5px; text-align:left; word-bre
 th { color:var(--white); background:#0d0d0d; }
 td.t { color:var(--white); white-space:nowrap; }
 td input { margin:0; padding:3px 5px; font-size:11px; }
-td input:focus { border-color:var(--fg); outline:none; }
 tr.sub td.t { padding-left:14px; color:#8c8; }
-.addbox { display:flex; gap:6px; margin-top:8px; }
-.addbox select { flex:0 0 42%; margin:0; padding:6px; font-size:11px; }
-.addbox input { flex:1; margin:0; padding:6px; font-size:11px; }
-.addbox button { flex:0 0 auto; margin:0; padding:6px 10px; font-size:11px; }
 .hitem { border:1px solid var(--line); padding:6px 8px; margin-top:6px; background:#0c0c0c; font-size:11px; }
-.hmeta { color:var(--dim); font-size:10px; }
-.hname { color:var(--white); }
-.patchgrid { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-.patchgrid label { display:flex; align-items:center; gap:5px; margin:0; font-size:11px; font-weight:400; color:var(--fg); border:1px solid var(--line); padding:4px 7px; }
-.patchgrid input { width:auto; margin:0; }
-.randbox { border:1px solid var(--line); padding:10px; margin-top:10px; }
-.rgrid { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-.rgrid label { display:flex; align-items:center; gap:5px; margin:0; font-size:11px; font-weight:400; color:var(--fg); border:1px solid var(--line); padding:4px 7px; }
-.rgrid input { width:auto; margin:0; }
-.batchgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:10px; }
-.bcell { background:#fff; padding:8px; }
-.bcell canvas { width:100%; height:auto; image-rendering:pixelated; }
-.bcell button { margin-top:6px; }
+.hmeta { color:var(--dim); font-size:10px; } .hname { color:var(--white); }
+.patchgrid,.rgrid { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.patchgrid label,.rgrid label { display:flex; align-items:center; gap:5px; margin:0; font-size:11px; font-weight:400; color:var(--fg); border:1px solid var(--line); padding:4px 7px; }
+.patchgrid input,.rgrid input { width:auto; margin:0; }
 .stats { font-size:11px; color:var(--dim); margin-top:8px; }
-.warn { color:#ffaa00; font-size:11px; margin-top:8px; line-height:1.45; }
+dialog { width:min(560px,94vw); background:var(--panel); color:var(--fg); border:1px solid var(--fg); padding:14px; }
+dialog::backdrop { background:rgba(0,0,0,.78); }
+.mhead { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:10px; }
+.mhead strong { color:var(--white); font-size:13px; }
+.mhead button { width:auto; margin:0; padding:4px 10px; }
 #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:20px; background:#002b00; border:1px solid var(--fg); color:var(--fg); padding:10px 16px; font-size:12px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:99; max-width:90vw; }
-#toast.show { opacity:1; }
-#toast.err { background:#2b0000; border-color:var(--red); color:var(--red); }
+#toast.show { opacity:1; } #toast.err { background:#2b0000; border-color:var(--red); color:var(--red); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>QRIS REPEATER SUITE</h1>
-  <div class="sub">scan &rsaquo; edit TLV &rsaquo; injeksi &rsaquo; generate</div>
+  <div class="sub">scan otomatis &rsaquo; preset acak &rsaquo; generate</div>
+
   <div class="row">
-    <button class="b-blue" id="btnInstall" onclick="installApp()" disabled>Install App</button>
+    <button class="b-blue" id="btnInstall" onclick="installApp()" disabled>Install</button>
+    <button class="b-blue" onclick="openAdv()">Lanjutan</button>
     <button class="b-red" onclick="resetAll()">Reset</button>
   </div>
 
   <fieldset>
-    <legend>1. SUMBER</legend>
-    <button class="b-blue" id="btnCam" onclick="startCamera()">Nyalakan Kamera</button>
-    <button class="b-red" id="btnStop" onclick="stopCamera()" disabled>Matikan Kamera</button>
+    <legend>1. SUMBER &amp; PRESET</legend>
+    <div class="row">
+      <button class="b-blue" id="btnCam" onclick="startCamera()">Kamera</button>
+      <button class="b-red" id="btnStop" onclick="stopCamera()" disabled>Stop</button>
+    </div>
     <video id="video" playsinline muted></video>
-    <div id="drop">tarik gambar QRIS ke sini &middot; tempel Ctrl+V &middot; atau pilih file</div>
+    <div id="drop">tarik gambar QRIS &middot; Ctrl+V &middot; atau pilih file</div>
     <input type="file" id="file" accept="image/*" onchange="onFile(event)">
+    <textarea id="payload" rows="2" placeholder="paste string QRIS (000201...) — otomatis terisi &amp; diparse"></textarea>
+    <div class="row">
+      <button onclick="randomPreset()">Preset Acak</button>
+      <button class="b-blue" onclick="savePreset()">Simpan Preset</button>
+    </div>
     <div id="scan" class="badge idle">belum ada hasil scan</div>
-  </fieldset>
-
-  <fieldset>
-    <legend>2. EDITOR TLV</legend>
-    <table id="tbl" style="display:none"><thead><tr><th style="width:66px">tag</th><th style="width:34px">len</th><th>nilai</th></tr></thead><tbody></tbody></table>
-    <div class="addbox" id="addBox" style="display:none">
-      <select id="addTag"></select>
-      <input id="addVal" placeholder="nilai">
-      <button class="b-blue" onclick="addTagRow()">+</button>
-    </div>
-    <div class="row" id="editAct" style="display:none">
-      <button class="b-blue" onclick="reparse()">Parse Ulang</button>
-      <button class="b-red" onclick="clearTlv()">Kosongkan</button>
-    </div>
     <div class="stats" id="stats">—</div>
   </fieldset>
 
   <fieldset>
-    <legend>3. INJEKSI</legend>
-    <label>Payload</label>
-    <textarea id="payload" rows="3" placeholder="paste string QRIS (000201...) atau payload uji" oninput="onPayload()"></textarea>
-
-    <label>Mode</label>
-    <select id="mode" onchange="onMode()">
-      <option value="raw" selected>RAW blob (tag 80-99)</option>
-      <option value="patch">Patch tag terpilih</option>
-      <option value="sanitized">Sanitized (tag 62/05)</option>
-      <option value="text">Teks debug</option>
-    </select>
-    <div id="patchWrap" style="display:none">
-      <label>Tag target</label>
-      <div class="patchgrid" id="patchGrid"></div>
-    </div>
-
-    <label>Override Nominal</label>
-    <select id="amountMode" onchange="onAmountMode()">
-      <option value="none" selected>tanpa override</option>
-      <option value="fixed">set tetap</option>
-      <option value="mult">kalikan</option>
-      <option value="plus">tambah</option>
-      <option value="one">jadi Rp 1</option>
-    </select>
-    <div class="row" id="amountWrap" style="display:none">
-      <input type="number" id="amountFixed" value="1" placeholder="nilai">
-      <input type="number" id="amountMult" value="0.5" step="0.01" placeholder="pengali">
-    </div>
-
+    <legend>2. GENERATE</legend>
     <div class="row">
-      <div><label>ECC</label><select id="ecc"><option>L</option><option selected>M</option><option>Q</option><option>H</option></select></div>
-      <div><label>Ukuran modul</label><input type="number" id="mod" value="6" min="2" max="16"></div>
+      <div><label>Mode</label><select id="mode" onchange="saveSettings()">
+        <option value="none" selected>Pass-through</option>
+        <option value="sanitized">Sanitized (62/05)</option>
+        <option value="patch">Patch tag</option>
+      </select></div>
+      <div><label>Nominal</label><select id="amountMode" onchange="saveSettings()">
+        <option value="none" selected>tetap</option>
+        <option value="one">jadi Rp 1</option>
+        <option value="random">acak</option>
+      </select></div>
+      <div><label>ECC</label><select id="ecc" onchange="saveSettings()"><option>L</option><option selected>M</option><option>Q</option><option>H</option></select></div>
     </div>
-
-    <div class="randbox" id="randBox" style="display:none">
-      <label>Acak Angka</label>
-      <div class="rgrid" id="randGrid"></div>
-      <label class="chk"><input type="checkbox" id="randInText"> ikut acak digit di dalam teks</label>
-      <div class="row">
-        <button class="b-blue" onclick="randomizeSelected()">Acak Terpilih</button>
-        <button class="b-blue" onclick="randomizeAmount()">Acak Nominal</button>
-      </div>
-      <div class="row">
-        <input type="number" id="randCount" value="6" min="1" max="12">
-        <button class="b-blue" onclick="batchRandom()">Acak &amp; Generate N</button>
-      </div>
-    </div>
-
-    <label class="chk"><input type="checkbox" id="stripNL" checked> buang baris baru dari payload</label>
-
-    <button onclick="convertHex()">Konversi ke HEX</button>
-    <div id="hex" class="stats" style="word-break:break-all"></div>
-    <button class="b-blue" onclick="generate()">Generate QRIS</button>
-  </fieldset>
-
-  <fieldset>
-    <legend>4. HASIL</legend>
+    <button class="b-blue" id="btnGen" onclick="generate()">Generate QRIS</button>
     <div id="qr"></div>
     <div id="raw"></div>
-    <div id="batch" class="batchgrid"></div>
     <div class="row">
       <button class="b-blue" onclick="copyPayload()">Salin</button>
       <button class="b-blue" onclick="download('png')">PNG</button>
       <button class="b-blue" onclick="download('svg')">SVG</button>
     </div>
-    <div class="row">
-      <button class="b-blue" onclick="savePreset()">Simpan Preset</button>
-      <button class="b-blue" onclick="sendRequest()">Kirim ke Proxy</button>
-    </div>
-    <button class="b-blue" onclick="reloadEncoder()">Muat Ulang Encoder</button>
-    <div id="verify" class="badge idle">belum ada output</div>
+    <div id="verify" class="badge idle">encoder siap</div>
     <label>Log</label>
     <div id="log"></div>
-    <button class="b-blue" onclick="exportLog()">Ekspor Log</button>
   </fieldset>
 
   <fieldset>
-    <legend>5. PRESET</legend>
+    <legend>3. PRESET &amp; RIWAYAT</legend>
     <div id="presets" class="stats">belum ada preset.</div>
-  </fieldset>
-
-  <fieldset>
-    <legend>6. RIWAYAT</legend>
-    <input id="search" placeholder="cari nama / nominal / payload" oninput="renderHistory()">
+    <input id="search" placeholder="cari riwayat..." oninput="renderHistory()">
     <div id="history" class="stats">belum ada riwayat.</div>
-    <div class="row">
-      <button class="b-blue" onclick="exportHistory()">Ekspor JSON</button>
-      <button class="b-blue" onclick="document.getElementById('importFile').click()">Impor JSON</button>
-    </div>
-    <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importHistory(event)">
-    <button class="b-red" onclick="clearHistory()">Hapus Semua</button>
   </fieldset>
-
-  <div class="warn">
-    CRC-16/CCITT-FALSE dihitung atas byte UTF-8 sampai <code>6304</code>. Gunakan mode <code>patch</code> atau <code>sanitized</code> untuk uji kompatibilitas scanner EMVCo.
-    Buka lewat HTTPS atau localhost agar kamera dan service worker aktif.
-  </div>
 </div>
+
+<dialog id="advModal">
+  <div class="mhead">
+    <strong>MENU LANJUTAN</strong>
+    <button class="b-red" onclick="closeAdv()">Tutup</button>
+  </div>
+
+  <label>Editor TLV (otomatis terisi setelah scan)</label>
+  <table id="tbl" style="display:none"><thead><tr><th style="width:66px">tag</th><th style="width:34px">len</th><th>nilai</th></tr></thead><tbody></tbody></table>
+
+  <label>Centang Tag Target (untuk mode Patch tag)</label>
+  <div class="patchgrid" id="patchGrid"></div>
+
+  <label>Centang Digit Acak (saat Preset Acak / mutasi)</label>
+  <div class="rgrid" id="randGrid"></div>
+
+  <label>Kode HEX</label>
+  <button class="b-blue" onclick="convertHex()">Konversi ke HEX</button>
+  <div id="hex" class="stats" style="word-break:break-all"></div>
+
+  <label>Backup Riwayat JSON</label>
+  <div class="row">
+    <button class="b-blue" onclick="exportHistory()">Ekspor JSON</button>
+    <button class="b-blue" onclick="document.getElementById('importFile').click()">Impor JSON</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importHistory(event)">
+  <button class="b-red" onclick="clearHistory()">Hapus Riwayat</button>
+</dialog>
 
 <div id="toast"></div>
 <canvas id="scanCanvas" style="display:none"></canvas>
@@ -250,37 +201,22 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
 <script>
 const enc = new TextEncoder();
 const $ = id => document.getElementById(id);
-const getVal = id => $(id)?.value ?? '';
-const setVal = (id, v) => { const el = $(id); if (el) el.value = v ?? ''; };
 const video = $('video'), sc = $('scanCanvas'), sctx = sc.getContext('2d', { willReadFrequently: true });
+const HKEY = 'qris_history_v1', SKEY = 'qris_settings_v1', PKEY = 'qris_presets_v1';
 
-const HKEY='qris_history_v1', SKEY='qris_settings_v1', PKEY='qris_presets_v1';
-let model = null, streaming = false, rafId = null, detector = null, stream = null, lastRaw = '', applyTimer = null, installEvt = null;
+let model = null, rawBaseline = '', lastRaw = '', lastOut = null;
+let streaming = false, rafId = null, detector = null, stream = null, installEvt = null;
 
-const KNOWN = {'00':'Payload Format','01':'Point of Initiation','26':'Merchant Account','51':'Merchant Account 51','52':'MCC','53':'Currency','54':'Amount','55':'Tip Indicator','56':'Tip Fixed','57':'Tip Percent','58':'Country','59':'Merchant Name','60':'Merchant City','61':'Postal','62':'Additional Data','63':'CRC','64':'Language','80':'Unreserved 80'};
-
-function patchUtf8() {
-  if (typeof qrcode === 'function') {
-    qrcode.stringToBytes = s => Array.from(enc.encode(s));
-  }
-}
-
-async function ensureEncoder() {
-  if (typeof qrcode !== 'function' || !window.QR_ENC) {
-    await loadEncoder();
-  }
-  if (typeof qrcode !== 'function') {
-    throw new Error('encoder QR tidak tersedia');
-  }
-  patchUtf8();
-}
+const byteLen = s => enc.encode(s).length;
+const sanitize = (s, max) => String(s || '').toUpperCase().replace(/[^A-Z0-9 .\-\/_]/g, ' ').replace(/\s+/g, ' ').trim().substring(0, max);
+const setBadge = (el, txt, kind) => { el.textContent = txt; el.className = 'badge ' + kind; };
 
 function toast(msg, err) {
   const t = $('toast');
   t.textContent = msg;
   t.className = 'show' + (err ? ' err' : '');
   clearTimeout(t._t);
-  t._t = setTimeout(() => t.className = '', 2600);
+  t._t = setTimeout(() => t.className = '', 2400);
 }
 
 function log(msg) {
@@ -289,15 +225,18 @@ function log(msg) {
   $('log').prepend(d);
 }
 
-function reloadEncoder() {
-  window.QR_ENC = false;
-  loadEncoder()
-    .then(() => { patchUtf8(); toast('encoder siap'); log('encoder dimuat ulang'); })
-    .catch(() => { toast('encoder gagal dimuat', true); log('encoder gagal: semua sumber ditolak'); });
+function openAdv() { $('advModal').showModal(); }
+function closeAdv() { $('advModal').close(); }
+
+function patchUtf8() {
+  if (typeof qrcode === 'function') qrcode.stringToBytes = s => Array.from(enc.encode(s));
 }
 
-/* ---------- primitif ---------- */
-const byteLen = s => enc.encode(s).length;
+async function ensureEncoder() {
+  if (typeof qrcode !== 'function' || !window.QR_ENC) await loadEncoder();
+  if (typeof qrcode !== 'function') throw new Error('encoder belum siap');
+  patchUtf8();
+}
 
 function crc16(bytes) {
   let c = 0xFFFF;
@@ -310,28 +249,17 @@ function crc16(bytes) {
 
 function tlv(tag, val) {
   const n = byteLen(val);
-  if (n > 99) throw new Error(`tag ${tag} ${n} byte (maks 99)`);
+  if (n > 99) throw new Error(`tag ${tag} > 99 byte`);
   return tag + String(n).padStart(2, '0') + val;
-}
-
-const sanitize = (s, max) => String(s || '').toUpperCase().replace(/[^A-Z0-9 .\-\/_]/g, ' ').replace(/\s+/g, ' ').trim().substring(0, max);
-
-function chunkBytes(s, max) {
-  const out = []; let cur = '', n = 0;
-  for (const ch of s) { const b = byteLen(ch); if (n + b > max) { out.push(cur); cur = ''; n = 0; } cur += ch; n += b; }
-  if (cur) out.push(cur);
-  return out;
 }
 
 function validate(bytes) {
   let i = 0; const tags = [];
   while (i < bytes.length) {
-    if (i + 4 > bytes.length) return { ok: false, err: `header terpotong @${i}` };
+    if (i + 4 > bytes.length) return { ok: false, err: `potong @${i}` };
     const tag = String.fromCharCode(bytes[i], bytes[i + 1]);
-    if (!/^\d{2}$/.test(tag)) return { ok: false, err: `tag bukan digit @${i}` };
     const len = parseInt(String.fromCharCode(bytes[i + 2], bytes[i + 3]), 10);
-    if (isNaN(len)) return { ok: false, err: `panjang bukan angka di ${tag}` };
-    if (i + 4 + len > bytes.length) return { ok: false, err: `nilai terpotong di ${tag}` };
+    if (!/^\d{2}$/.test(tag) || isNaN(len) || i + 4 + len > bytes.length) return { ok: false, err: `rusak @${tag}` };
     tags.push(tag); i += 4 + len;
   }
   return { ok: true, tags };
@@ -345,72 +273,46 @@ function parse(s) {
     const val = s.substr(i + 4, len);
     if (val.length < len) return null;
     const n = Number(tag);
-    if (n >= 2 && n <= 51) { const sub = parse(val); out.push(sub ? { tag, subs: sub } : { tag, val }); }
-    else out.push({ tag, val });
+    out.push(n >= 2 && n <= 51 ? (parse(val) ? { tag, subs: parse(val) } : { tag, val }) : { tag, val });
     i += 4 + len;
   }
   return out;
 }
 
-const getTag = (l, t) => { const f = (l || []).find(x => x.tag === t); return f ? (f.val || '') : ''; };
+const getTag = (l, t) => (l || []).find(x => x.tag === t)?.val || '';
 const serialize = l => l.map(n => tlv(n.tag, n.subs ? serialize(n.subs) : n.val)).join('');
-const hasTemplate = l => (l || []).some(n => { const t = Number(n.tag); return t >= 2 && t <= 51; });
 
-function setTag(tag, val) {
-  if (!model) model = [];
-  let n = model.find(x => x.tag === tag);
-  if (!n) { model.push({ tag, val }); model.sort((a, b) => +a.tag - +b.tag); }
-  else if (n.subs) n.subs = [{ tag: '00', val }];
-  else n.val = val;
-}
-
-function setSub(p, s, val) {
-  if (!model) model = [];
-  let n = model.find(x => x.tag === p);
-  if (!n) { n = { tag: p, subs: [] }; model.push(n); model.sort((a, b) => +a.tag - +b.tag); }
-  if (!n.subs) n.subs = [];
-  let c = n.subs.find(x => x.tag === s);
-  if (!c) { c = { tag: s, val: '' }; n.subs.push(c); n.subs.sort((a, b) => a.tag.localeCompare(b.tag)); }
-  c.val = val;
-}
-
-function setBadge(el, txt, kind) { el.textContent = txt; el.className = 'badge ' + kind; }
-
-/* ---------- pengaturan ---------- */
 function saveSettings() {
-  const s = { mode: $('mode').value, ecc: $('ecc').value, mod: $('mod').value, amountMode: $('amountMode').value, amountFixed: $('amountFixed').value, amountMult: $('amountMult').value, stripNL: $('stripNL').checked };
-  try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
-}
-function loadSettings() {
-  let s = {}; try { s = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) {}
-  if (s.mode) $('mode').value = s.mode;
-  if (s.ecc) $('ecc').value = s.ecc;
-  if (s.mod) $('mod').value = s.mod;
-  if (s.amountMode) $('amountMode').value = s.amountMode;
-  if (s.amountFixed) $('amountFixed').value = s.amountFixed;
-  if (s.amountMult) $('amountMult').value = s.amountMult;
-  if (typeof s.stripNL === 'boolean') $('stripNL').checked = s.stripNL;
-  onMode(); onAmountMode();
+  try {
+    localStorage.setItem(SKEY, JSON.stringify({
+      mode: $('mode').value, amountMode: $('amountMode').value, ecc: $('ecc').value
+    }));
+  } catch (e) {}
 }
 
-/* ---------- kamera ---------- */
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SKEY) || '{}');
+    ['mode', 'amountMode', 'ecc'].forEach(k => { if (s[k]) $(k).value = s[k]; });
+  } catch (e) {}
+}
+
+/* ---------- scan ---------- */
 async function initDetector() {
   if (detector || !('BarcodeDetector' in window)) return;
   try { const f = await BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
 }
 
 async function startCamera() {
-  if (streaming) return;
-  if (!navigator.mediaDevices?.getUserMedia) { toast('browser tidak mendukung kamera', true); return; }
+  if (streaming || !navigator.mediaDevices?.getUserMedia) return toast('kamera tidak didukung', true);
   try {
     await loadDecoder().catch(() => {});
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
     video.srcObject = stream; video.style.display = 'block'; await video.play();
     streaming = true; $('btnCam').disabled = true; $('btnStop').disabled = false;
     await initDetector();
-    log(`kamera aktif (${detector ? 'BarcodeDetector' : 'jsQR'})`);
     rafId = requestAnimationFrame(tick);
-  } catch (e) { log('kamera gagal: ' + e.message); toast('kamera gagal: ' + e.message, true); }
+  } catch (e) { toast('kamera gagal', true); }
 }
 
 function stopCamera() {
@@ -436,7 +338,7 @@ async function tick() {
 }
 
 async function decodeBitmap(bmp) {
-  try { await loadDecoder(); } catch (e) { log('decoder tidak tersedia'); }
+  await loadDecoder().catch(() => {});
   const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
   sc.width = w; sc.height = h; sctx.drawImage(bmp, 0, 0, w, h);
@@ -453,588 +355,272 @@ async function decodeBitmap(bmp) {
 
 async function onFile(ev) {
   const f = ev.target.files?.[0]; if (!f) return;
-  try {
-    const bmp = await createImageBitmap(f);
-    const txt = await decodeBitmap(bmp);
-    txt ? handleScan(txt) : setBadge($('scan'), 'QR tidak terbaca', 'bad');
-  } catch (e) { toast('gagal baca gambar', true); }
+  const txt = await decodeBitmap(await createImageBitmap(f));
+  txt ? handleScan(txt) : setBadge($('scan'), 'QR tidak terbaca', 'bad');
   ev.target.value = '';
 }
 
 async function handleBlob(blob) {
-  try { const bmp = await createImageBitmap(blob); const t = await decodeBitmap(bmp); t ? handleScan(t) : toast('QR tidak terbaca', true); }
-  catch (e) { toast('gagal baca gambar', true); }
+  const t = await decodeBitmap(await createImageBitmap(blob));
+  t ? handleScan(t) : toast('QR tidak terbaca', true);
 }
 
-/* ---------- hasil scan ---------- */
-function handleScan(text, fromHistory) {
+function handleScan(text, fromPreset) {
   text = String(text || '').trim();
   if (!text) return;
-  if (!fromHistory) { if (text === lastRaw) return; lastRaw = text; }
+  if (!fromPreset && text === lastRaw) return;
+  lastRaw = text;
 
-  const bytes = enc.encode(text), chk = validate(bytes), l = chk.ok ? parse(text) : null;
-  let verdict, kind;
-
-  if (!chk.ok || !l) { verdict = `bukan QRIS: ${chk.err || 'parse gagal'}`; kind = 'bad'; }
-  else if (getTag(l, '00') !== '01') { verdict = 'TLV valid, tag 00 bukan "01"'; kind = 'bad'; }
+  const chk = validate(enc.encode(text)), l = chk.ok ? parse(text) : null;
+  let verdict = 'bukan QRIS', kind = 'bad';
+  if (!chk.ok || !l) verdict = `bukan QRIS: ${chk.err || 'parse gagal'}`;
+  else if (getTag(l, '00') !== '01') verdict = 'tag 00 bukan 01';
   else {
     const rc = crc16(enc.encode(text.slice(0, -4)));
-    if (rc === text.slice(-4).toUpperCase()) { verdict = `VALID | ${l.length} tag | CRC ${rc}`; kind = 'ok'; }
-    else { verdict = `CRC tidak cocok (harus ${rc})`; kind = 'bad'; }
+    kind = rc === text.slice(-4).toUpperCase() ? 'ok' : 'bad';
+    verdict = kind === 'ok' ? `VALID · ${l.length} tag · CRC ${rc}` : `CRC beda (harus ${rc})`;
   }
   setBadge($('scan'), verdict, kind);
   log('scan: ' + verdict);
 
-  if (!l) { model = null; renderTlv(); return; }
   model = l;
-  renderTlv(); applyModel(true);
-  if (kind === 'ok' && !fromHistory) addHistory(text, getTag(l, '59'), getTag(l, '54'));
+  rawBaseline = kind === 'ok' ? text : '';
+  $('payload').value = text;
+  renderTlv();
+  if (kind === 'ok') {
+    $('stats').textContent = `${l.length} tag · ${byteLen(text)} byte · ${getTag(l, '59') || 'MERCHANT'}`;
+    if (!fromPreset) addHistory(text, getTag(l, '59'), getTag(l, '54'));
+  }
   if (streaming) stopCamera();
 }
 
-/* ---------- editor TLV ---------- */
 function renderTlv() {
   const tbody = $('tbl').querySelector('tbody');
   tbody.innerHTML = '';
   const show = !!model?.length;
   $('tbl').style.display = show ? 'table' : 'none';
-  $('addBox').style.display = show ? 'flex' : 'none';
-  $('editAct').style.display = show ? 'flex' : 'none';
-  $('patchWrap').style.display = show && $('mode').value === 'patch' ? 'block' : 'none';
-  if (!show) { $('stats').textContent = '—'; renderPatch(); renderRandom(); return; }
+  $('patchGrid').innerHTML = '';
+  $('randGrid').innerHTML = '';
+  if (!show) return;
 
   model.forEach(n => {
-    tbody.appendChild(row(n, null));
-    n.subs?.forEach(s => tbody.appendChild(row(s, n)));
-  });
-  renderPatch();
-  renderRandom();
-}
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="t">${n.tag}</td><td>${byteLen(n.subs ? serialize(n.subs) : n.val)}</td><td>${n.subs ? serialize(n.subs) : n.val}</td>`;
+    tbody.appendChild(tr);
 
-function row(node, parent) {
-  const tr = document.createElement('tr');
-  if (parent) tr.className = 'sub';
-
-  const tdT = document.createElement('td');
-  tdT.className = 't';
-  tdT.textContent = parent ? `${parent.tag}/${node.tag}` : node.tag;
-  if (node.tag !== '00') {
-    const b = document.createElement('button');
-    b.className = 'mini'; b.textContent = '×';
-    b.onclick = () => { parent ? parent.subs = parent.subs.filter(x => x !== node) : model = model.filter(x => x !== node); renderTlv(); applyModel(); };
-    tdT.appendChild(b);
-  }
-
-  const tdL = document.createElement('td');
-  const tdV = document.createElement('td');
-
-  if (node.subs) {
-    tdL.textContent = byteLen(serialize(node.subs));
-    const ro = document.createElement('input');
-    ro.readOnly = true; ro.style.color = '#666'; ro.value = serialize(node.subs);
-    tdV.appendChild(ro);
-  } else {
-    tdL.textContent = byteLen(node.val);
-    const inp = document.createElement('input');
-    inp.value = node.val;
-    inp.oninput = () => {
-      node.val = inp.value;
-      tdL.textContent = byteLen(node.val);
-      if (parent) syncParentRow(parent);
-      scheduleApply();
-    };
-    tdV.appendChild(inp);
-  }
-  tr.append(tdT, tdL, tdV);
-  return tr;
-}
-
-function syncParentRow(parent) {
-  const derived = serialize(parent.subs);
-  for (const r of $('tbl').querySelectorAll('tbody tr')) {
-    const label = r.firstChild.textContent.replace('×', '');
-    if (label === parent.tag) { r.children[1].textContent = byteLen(derived); r.children[2].firstChild.value = derived; break; }
-  }
-}
-
-function renderPatch() {
-  const g = $('patchGrid');
-  const prev = [...document.querySelectorAll('.pchk:checked')].map(c => c.value);
-  g.innerHTML = '';
-  if (!model) return;
-  model.filter(n => n.tag !== '00' && n.tag !== '63').forEach(n => {
-    const lb = document.createElement('label');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.className = 'pchk'; cb.value = n.tag;
-    cb.checked = prev.includes(n.tag);
-    cb.onchange = saveSettings;
-    lb.append(cb, document.createTextNode(n.tag));
-    g.appendChild(lb);
-  });
-}
-
-function addTagRow() {
-  if (!model) model = [];
-  const tag = $('addTag').value, val = $('addVal').value;
-  if (!/^\d{2}$/.test(tag)) return toast('tag harus 2 digit', true);
-  if (byteLen(val) > 99) return toast('nilai maks 99 byte', true);
-  const n = Number(tag);
-  if (n >= 2 && n <= 51) model.push({ tag, subs: [{ tag: '00', val }, { tag: '03', val: 'UMI' }] });
-  else model.push({ tag, val });
-  model.sort((a, b) => +a.tag - +b.tag);
-  $('addVal').value = '';
-  renderTlv(); applyModel();
-}
-
-const scheduleApply = () => { clearTimeout(applyTimer); applyTimer = setTimeout(() => applyModel(), 250); };
-
-function applyModel(silent) {
-  if (!model?.length) { setVal('payload', ''); return; }
-  let p;
-  try { p = serialize(model.filter(n => n.tag !== '63').sort((a, b) => +a.tag - +b.tag)); }
-  catch (e) { setBadge($('verify'), e.message, 'bad'); return; }
-
-  const full = p + '6304' + crc16(enc.encode(p + '6304'));
-  setVal('payload', full);
-
-  const t26 = model.find(n => n.tag === '26');
-  setVal('merchantId', getTag(t26?.subs, '02'));
-  setVal('merchantPan', getTag(t26?.subs, '01'));
-  setVal('merchantName', getTag(model, '59'));
-  setVal('merchantCity', getTag(model, '60'));
-  setVal('mcc', getTag(model, '52'));
-  setVal('amount', getTag(model, '54'));
-
-  const chk = validate(enc.encode(full));
-  const rc = crc16(enc.encode(full.slice(0, -4)));
-  if (!chk.ok) setBadge($('verify'), 'TLV rusak: ' + chk.err, 'bad');
-  else if (rc !== full.slice(-4)) setBadge($('verify'), 'CRC internal mismatch', 'bad');
-  else setBadge($('verify'), `TLV valid | ${chk.tags.length} tag | ${byteLen(full)} byte`, 'ok');
-
-  $('stats').textContent = `${chk.tags.length || 0} tag · ${byteLen(full)} byte · CRC ${rc}`;
-  if (!silent) log(`TLV diubah · ${chk.tags.length} tag · ${byteLen(full)} byte`);
-}
-
-function reparse() {
-  const m = parse($('payload').value.trim());
-  if (!m) return toast('payload bukan TLV', true);
-  model = m; renderTlv(); applyModel(true); log('TLV disusun ulang dari payload');
-}
-
-function clearTlv() { model = null; renderTlv(); setVal('payload', ''); log('TLV dikosongkan'); }
-
-function onPayload() {
-  const p = $('payload').value.trim();
-  if (!p) return;
-  if (!model) { model = [{ tag: '00', val: '01' }]; renderTlv(); }
-  if (!hasTemplate(model)) setSub('26', '00', 'ID.CO.QRIS.WWW');
-  if (!getTag(model, '52')) setTag('52', '5812');
-  if (!getTag(model, '53')) setTag('53', '360');
-  if (!getTag(model, '58')) setTag('58', 'ID');
-  if (!getTag(model, '59')) setTag('59', 'TOKO DEMO');
-  if (!getTag(model, '60')) setTag('60', 'JAKARTA');
-}
-
-function onMode() {
-  $('patchWrap').style.display = $('mode').value === 'patch' && model ? 'block' : 'none';
-  saveSettings();
-}
-
-function onAmountMode() {
-  const m = $('amountMode').value;
-  $('amountWrap').style.display = m === 'fixed' || m === 'plus' || m === 'mult' ? 'flex' : 'none';
-  $('amountFixed').style.display = m === 'mult' ? 'none' : 'block';
-  $('amountMult').style.display = m === 'mult' ? 'block' : 'none';
-  saveSettings();
-}
-
-function convertHex() {
-  const v = $('payload').value;
-  if (!v) return toast('payload kosong', true);
-  $('hex').textContent = Array.from(enc.encode(v)).map(b => b.toString(16).padStart(2, '0')).join(' ');
-}
-
-/* ---------- randomizer ---------- */
-function randDigits(orig) {
-  let out = '';
-  for (let i = 0; i < orig.length; i++) {
-    const lo = (i === 0 && orig[0] !== '0') ? 1 : 0;
-    out += Math.floor(Math.random() * (10 - lo)) + lo;
-  }
-  return out;
-}
-
-const randInText = s => s.replace(/[0-9]/g, () => String(Math.floor(Math.random() * 10)));
-
-function targets() {
-  const out = [];
-  if (!model) return out;
-  model.forEach(n => {
-    if (['00', '01', '52', '53', '58', '63'].includes(n.tag)) return;
-    if (n.subs) { n.subs.forEach(s => { if (s.tag !== '00') out.push({ path: `${n.tag}/${s.tag}`, val: s.val }); }); return; }
-    out.push({ path: n.tag, val: n.val });
-  });
-  return out;
-}
-
-function renderRandom() {
-  const box = $('randGrid');
-  if (!box) return;
-  const prev = [...document.querySelectorAll('.rchk:checked')].map(c => c.value);
-  box.innerHTML = '';
-  const list = targets().filter(t => /\d/.test(t.val));
-  $('randBox').style.display = list.length ? 'block' : 'none';
-  list.forEach(t => {
-    const lb = document.createElement('label');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.className = 'rchk'; cb.value = t.path;
-    cb.checked = prev.includes(t.path) || t.path === '62/01';
-    lb.append(cb, document.createTextNode(`${t.path} (${t.val.length})`));
-    box.appendChild(lb);
-  });
-}
-
-function mutateSelected() {
-  const sel = [...document.querySelectorAll('.rchk:checked')].map(c => c.value);
-  const inText = $('randInText').checked;
-  if (!sel.length) throw new Error('pilih minimal satu tag untuk diacak');
-  sel.forEach(p => {
-    const [t, s] = p.split('/');
-    const apply = v => /^\d+$/.test(v) ? randDigits(v) : (inText ? randInText(v) : v);
-    if (s) { const par = model.find(n => n.tag === t); const node = par?.subs?.find(x => x.tag === s); if (node) node.val = apply(node.val); }
-    else { const n = model.find(x => x.tag === t); if (n && !n.subs) n.val = apply(n.val); }
-  });
-}
-
-function randomizeSelected() {
-  try { mutateSelected(); renderTlv(); applyModel(); toast('angka diacak'); }
-  catch (e) { toast(e.message, true); }
-}
-
-function randomizeAmount() {
-  if (!model) return toast('TLV kosong', true);
-  const v = String(Math.floor(Math.random() * 99000) + 1000);
-  setTag('54', v); setTag('01', '12');
-  $('amountMode').value = 'none';
-  renderTlv(); applyModel();
-  toast('nominal jadi Rp ' + v);
-}
-
-async function batchRandom() {
-  const n = Math.min(12, Math.max(1, Number($('randCount').value) || 6));
-  try {
-    await ensureEncoder();
-    if (!document.querySelector('.rchk:checked')) throw new Error('pilih minimal satu tag');
-    const grid = $('batch');
-    grid.innerHTML = '';
-    for (let i = 0; i < n; i++) {
-      mutateSelected();
-      const out = renderQR(build(), $('ecc').value, Math.min(8, Math.max(2, Number($('mod').value) || 6)));
-      const cell = document.createElement('div');
-      cell.className = 'bcell';
-      cell.appendChild(out.canvas);
-      const dl = document.createElement('button');
-      dl.className = 'b-blue'; dl.textContent = 'PNG';
-      dl.onclick = () => { const a = document.createElement('a'); a.href = out.canvas.toDataURL('image/png'); a.download = `qris-${Date.now()}-${i}.png`; a.click(); };
-      cell.appendChild(dl);
-      grid.appendChild(cell);
+    if (!['00', '26', '51', '63'].includes(n.tag)) {
+      const lb = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'pchk'; cb.value = n.tag;
+      lb.append(cb, document.createTextNode(n.tag)); $('patchGrid').appendChild(lb);
     }
-    renderTlv(); applyModel();
-    log(`batch ${n} QR`);
-    toast(n + ' QR dibuat');
-  } catch (e) { toast(e.message, true); }
+    if (!n.subs && /\d/.test(n.val) && !['00', '01', '52', '53', '58', '63'].includes(n.tag)) {
+      const lb = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.className = 'rchk'; cb.value = n.tag;
+      lb.append(cb, document.createTextNode(n.tag)); $('randGrid').appendChild(lb);
+    }
+  });
 }
 
-/* ---------- builder ---------- */
-function build() {
-  if (!model?.length) throw new Error('TLV kosong, scan dulu atau tambah tag manual');
+/* ---------- build & generate ---------- */
+function buildPayload() {
   const mode = $('mode').value;
-  const pl = $('payload').value;
+  const am = $('amountMode').value;
+  const pl = $('payload').value.trim();
+
+  if (mode === 'none' && am === 'none' && rawBaseline && pl === rawBaseline) {
+    return rawBaseline;
+  }
+  if (!model?.length) {
+    if (/^000201/.test(pl)) return pl;
+    throw new Error('scan QR atau pilih preset dulu');
+  }
 
   let nodes = model.filter(n => n.tag !== '63').map(n => n.subs ? { tag: n.tag, subs: n.subs.map(s => ({ ...s })) } : { tag: n.tag, val: n.val });
 
-  if (mode === 'raw') {
-    let blob = $('stripNL').checked ? pl.replace(/[\r\n]+/g, ' ') : pl;
-    if (blob.trim() && !/^000201/.test(blob.trim())) {
-      const ch = chunkBytes(blob, 99);
-      if (ch.length > 20) throw new Error(`${ch.length} chunk > 20 tag (80-99)`);
-      ch.forEach((c, i) => nodes.push({ tag: String(80 + i), val: c }));
-    }
-  } else if (mode === 'patch') {
+  if (mode === 'patch') {
     const sel = [...document.querySelectorAll('.pchk:checked')].map(c => c.value);
-    if (!sel.length) throw new Error('pilih minimal satu tag target');
-    const v = sanitize(pl, 99);
-    sel.forEach(t => { const n = nodes.find(x => x.tag === t); if (n) { n.subs ? n.subs = [{ tag: '00', val: v }] : n.val = v; } });
+    if (sel.length) {
+      const v = sanitize(pl, 99);
+      sel.forEach(t => { const n = nodes.find(x => x.tag === t); if (n && !n.subs) n.val = v; });
+    }
   } else if (mode === 'sanitized') {
     const r = sanitize(pl, 25);
-    if (r) nodes.push({ tag: '62', subs: [{ tag: '05', val: r }] });
+    if (r) {
+      let t62 = nodes.find(x => x.tag === '62');
+      if (!t62) { t62 = { tag: '62', subs: [] }; nodes.push(t62); }
+      else if (!t62.subs) t62.subs = parse(t62.val) || [];
+      const s05 = t62.subs.find(s => s.tag === '05');
+      if (s05) s05.val = r; else t62.subs.push({ tag: '05', val: r });
+    }
   }
 
-  const am = $('amountMode').value;
   if (am !== 'none') {
-    const cur = parseInt(getTag(nodes, '54') || '0', 10) || 0;
-    const fixed = Math.floor(Number($('amountFixed').value) || 0);
-    let out = cur;
-    if (am === 'fixed') out = fixed;
-    else if (am === 'mult') out = Math.round(cur * (Number($('amountMult').value) || 1));
-    else if (am === 'plus') out = cur + fixed;
-    else if (am === 'one') out = 1;
-    out = Math.max(0, out);
-    if (String(out).length > 13) throw new Error('nominal > 13 digit');
-    const n = nodes.find(x => x.tag === '54');
-    if (n) n.val = String(out); else nodes.push({ tag: '54', val: String(out) });
+    const val = am === 'one' ? '1' : String(Math.floor(Math.random() * 99000) + 1000);
+    const n54 = nodes.find(x => x.tag === '54');
+    if (n54) n54.val = val; else nodes.push({ tag: '54', val });
+    if (!nodes.find(x => x.tag === '01')) nodes.push({ tag: '01', val: '12' });
   }
 
-  if (!nodes.find(n => n.tag === '00')) nodes.push({ tag: '00', val: '01' });
-  if (nodes.some(n => n.tag === '54') && !nodes.find(n => n.tag === '01')) nodes.push({ tag: '01', val: '12' });
   nodes.sort((a, b) => +a.tag - +b.tag);
-
-  let p = '';
-  for (const n of nodes) p += tlv(n.tag, n.subs ? serialize(n.subs) : n.val);
+  const p = nodes.map(n => tlv(n.tag, n.subs ? serialize(n.subs) : n.val)).join('');
   return p + '6304' + crc16(enc.encode(p + '6304'));
 }
 
-/* ---------- render QR ---------- */
-function renderQR(data, ecc, modPx) {
-  if (typeof qrcode !== 'function') throw new Error('encoder QR gagal dimuat');
+function renderQR(data, ecc, mod = 6) {
   let qr;
   try { qr = qrcode(0, ecc); qr.addData(data); qr.make(); }
-  catch (e) {
-    if (ecc === 'L') throw new Error('melebihi kapasitas QR, pendekkan payload');
-    log(`kapasitas jebol di ECC ${ecc}, turun ke L`);
-    qr = qrcode(0, 'L'); qr.addData(data); qr.make();
-  }
-  const n = qr.getModuleCount(), mod = modPx, margin = 4 * mod, size = n * mod + margin * 2;
-  const cv = document.createElement('canvas');
-  cv.width = size; cv.height = size;
-  const cx = cv.getContext('2d');
-  cx.fillStyle = '#fff'; cx.fillRect(0, 0, size, size);
-  cx.fillStyle = '#000';
+  catch (e) { qr = qrcode(0, 'L'); qr.addData(data); qr.make(); }
+  const n = qr.getModuleCount(), margin = 4 * mod, size = n * mod + margin * 2;
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, size, size); cx.fillStyle = '#000';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cx.fillRect(margin + c * mod, margin + r * mod, mod, mod);
-
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path fill="#000" d="`;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) svg += `M${margin + c * mod} ${margin + r * mod}h${mod}v${mod}h-${mod}z`;
-  svg += `"/></svg>`;
-
-  return { canvas: cv, svg, count: n, size };
+  return { canvas: cv, svg: svg + `"/></svg>`, count: n, size };
 }
-
-let lastOut = null;
 
 async function generate() {
   try {
     await ensureEncoder();
-  } catch (e) {
-    setBadge($('verify'), 'encoder gagal dimuat', 'bad');
-    toast('encoder tidak bisa dimuat, cek folder lib/ atau koneksi', true);
-    return;
-  }
-
-  $('raw').textContent = '';
-  const mode = $('mode').value;
-
-  try {
-    let data, info;
-    if (mode === 'text') {
-      data = `PAYLOAD:${$('payload').value}|MERCHANT:${getVal('merchantId')}|AMOUNT:${getVal('amount')}`;
-      info = `teks ${byteLen(data)} byte`;
-    } else {
-      data = build();
-      const chk = validate(enc.encode(data));
-      if (!chk.ok) throw new Error('TLV tidak valid: ' + chk.err);
-      if (crc16(enc.encode(data.slice(0, -4))) !== data.slice(-4)) throw new Error('CRC mismatch');
-      info = `${chk.tags.length} tag · ${byteLen(data)} byte · CRC ${data.slice(-4)}`;
-    }
-
-    const mod = Math.min(16, Math.max(2, Number($('mod').value) || 6));
-    const out = renderQR(data, $('ecc').value, mod);
-
-    $('qr').innerHTML = '';
-    $('qr').appendChild(out.canvas);
+    const data = buildPayload();
+    const out = renderQR(data, $('ecc').value, 6);
+    $('qr').innerHTML = ''; $('qr').appendChild(out.canvas);
     $('raw').textContent = data;
     lastOut = { data, svg: out.svg };
-
-    setBadge($('verify'), `output ${out.count} modul · ${out.size}px · ${info}`, 'ok');
-    log(`generate ok · ${info}`);
+    const rc = crc16(enc.encode(data.slice(0, -4)));
+    setBadge($('verify'), `OK · ${out.count} modul · ${byteLen(data)} byte · CRC ${rc}`, 'ok');
+    log(`generate ok · ${byteLen(data)} byte · CRC ${rc}`);
   } catch (e) {
     setBadge($('verify'), e.message, 'bad');
-    log('gagal: ' + e.message);
-    toast('gagal: ' + e.message, true);
+    toast(e.message, true);
   }
 }
 
-async function copyPayload() {
-  const t = $('raw').textContent;
-  if (!t) return toast('belum ada output', true);
-  try { await navigator.clipboard.writeText(t); toast('payload disalin'); } catch (e) { toast('gagal menyalin', true); }
-}
+/* ---------- preset & riwayat ---------- */
+const readPresets = () => { try { return JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) { return []; } };
+const writePresets = a => { try { localStorage.setItem(PKEY, JSON.stringify(a.slice(0, 30))); } catch (e) {} };
 
-function download(kind) {
-  if (!lastOut) return toast('belum ada output', true);
-  const a = document.createElement('a');
-  if (kind === 'png') a.href = $('qr').querySelector('canvas').toDataURL('image/png');
-  else a.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lastOut.svg);
-  a.download = `qris-${Date.now()}.${kind}`;
-  a.click();
-  log(`unduh ${kind}`);
-}
-
-function sendRequest() {
-  const p = $('payload').value;
-  if (!p) return toast('payload kosong', true);
-  log('POST http://127.0.0.1:8080/api/deposit');
-  setTimeout(() => { log(`inject: ${p.slice(0, 120)}${p.length > 120 ? '…' : ''}`); setTimeout(() => toast('request simulasi terkirim'), 600); }, 400);
-}
-
-/* ---------- preset ---------- */
-function readPresets() { try { return JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) { return []; } }
 function savePreset() {
-  if (!model?.length) return toast('TLV kosong', true);
-  const name = prompt('Nama preset:', getTag(model, '59') || 'preset');
-  if (!name) return;
+  const raw = ($('payload').value || rawBaseline).trim();
+  if (!/^000201/.test(raw)) return toast('scan QRIS valid dulu', true);
+  const name = prompt('Nama preset:', getTag(model, '59') || 'preset'); if (!name) return;
   const arr = readPresets();
-  arr.unshift({ id: Date.now().toString(36), name, tlv: serialize(model) });
-  try { localStorage.setItem(PKEY, JSON.stringify(arr.slice(0, 20))); } catch (e) {}
-  renderPresets(); log('preset disimpan: ' + name);
+  arr.unshift({ id: Date.now().toString(36), name, raw });
+  writePresets(arr); renderPresets(); toast('preset disimpan');
 }
+
+function randomPreset() {
+  const pool = readPresets().length ? readPresets() : readHist();
+  if (!pool.length) return toast('belum ada preset/riwayat', true);
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  handleScan(item.raw, true);
+  generate();
+  toast('preset: ' + (item.name || 'acak'));
+}
+
 function renderPresets() {
-  const box = $('presets'), arr = readPresets();
-  box.innerHTML = '';
-  if (!arr.length) { box.textContent = 'belum ada preset.'; return; }
+  const box = $('presets'), arr = readPresets(); box.innerHTML = '';
+  if (!arr.length) return (box.textContent = 'belum ada preset (simpan dari hasil scan).');
   arr.forEach(p => {
-    const d = document.createElement('div');
-    d.className = 'hitem';
-    const t = document.createElement('div');
-    t.className = 'hname'; t.textContent = p.name;
-    const r = document.createElement('div');
-    r.className = 'row';
-    const b1 = document.createElement('button'); b1.className = 'b-blue'; b1.textContent = 'Muat';
-    b1.onclick = () => { const m = parse(p.tlv); if (m) { model = m; renderTlv(); applyModel(true); toast('preset dimuat'); } };
-    const b2 = document.createElement('button'); b2.className = 'b-red'; b2.textContent = 'Hapus';
-    b2.onclick = () => { localStorage.setItem(PKEY, JSON.stringify(readPresets().filter(x => x.id !== p.id))); renderPresets(); };
-    r.append(b1, b2);
-    d.append(t, r); box.appendChild(d);
+    const d = document.createElement('div'); d.className = 'hitem';
+    d.innerHTML = `<div class="hname">${p.name}</div>`;
+    const r = document.createElement('div'); r.className = 'row';
+    const b1 = document.createElement('button'); b1.className = 'b-blue'; b1.textContent = 'Pakai'; b1.onclick = () => { handleScan(p.raw, true); generate(); };
+    const b2 = document.createElement('button'); b2.className = 'b-red'; b2.textContent = 'Hapus'; b2.onclick = () => { writePresets(readPresets().filter(x => x.id !== p.id)); renderPresets(); };
+    r.append(b1, b2); d.appendChild(r); box.appendChild(d);
   });
 }
 
-/* ---------- riwayat ---------- */
 const readHist = () => { try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; } };
 const writeHist = a => { try { localStorage.setItem(HKEY, JSON.stringify(a.slice(0, 100))); } catch (e) {} };
 
 function addHistory(raw, name, amount) {
-  const a = readHist();
-  if (a.some(h => h.raw === raw)) return;
-  a.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), raw, name: name || '-', amount: amount || '-' });
+  const a = readHist(); if (a.some(h => h.raw === raw)) return;
+  a.unshift({ id: Date.now().toString(36), ts: Date.now(), raw, name: name || '-', amount: amount || '-' });
   writeHist(a); renderHistory();
 }
 
 function renderHistory() {
   const box = $('history'), q = $('search').value.toLowerCase();
   const a = readHist().filter(h => !q || (h.name + h.amount + h.raw).toLowerCase().includes(q));
-  box.innerHTML = '';
-  if (!a.length) { box.textContent = 'belum ada riwayat.'; return; }
+  box.innerHTML = ''; if (!a.length) return (box.textContent = 'belum ada riwayat.');
   a.forEach(h => {
     const d = document.createElement('div'); d.className = 'hitem';
-    const meta = document.createElement('div'); meta.className = 'hmeta'; meta.textContent = new Date(h.ts).toLocaleString();
-    const line = document.createElement('div');
-    const nm = document.createElement('span'); nm.className = 'hname'; nm.textContent = h.name;
-    line.append(nm, document.createTextNode(` — Rp ${h.amount}`));
+    d.innerHTML = `<div class="hmeta">${new Date(h.ts).toLocaleString()}</div><div class="hname">${h.name} — Rp ${h.amount}</div>`;
     const r = document.createElement('div'); r.className = 'row';
-    const b1 = document.createElement('button'); b1.className = 'b-blue'; b1.textContent = 'Muat';
-    b1.onclick = () => handleScan(h.raw, true);
-    const b2 = document.createElement('button'); b2.className = 'b-red'; b2.textContent = 'Hapus';
-    b2.onclick = () => { writeHist(readHist().filter(x => x.id !== h.id)); renderHistory(); };
-    r.append(b1, b2);
-    d.append(meta, line, r); box.appendChild(d);
+    const b1 = document.createElement('button'); b1.className = 'b-blue'; b1.textContent = 'Muat'; b1.onclick = () => handleScan(h.raw, true);
+    const b2 = document.createElement('button'); b2.className = 'b-red'; b2.textContent = 'Hapus'; b2.onclick = () => { writeHist(readHist().filter(x => x.id !== h.id)); renderHistory(); };
+    r.append(b1, b2); d.appendChild(r); box.appendChild(d);
   });
 }
 
+function convertHex() {
+  const v = $('raw').textContent || $('payload').value;
+  if (!v) return toast('kosong', true);
+  $('hex').textContent = Array.from(enc.encode(v)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+}
+
 function exportHistory() {
-  const blob = new Blob([JSON.stringify(readHist(), null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'qris-history.json'; a.click();
-  log('riwayat diekspor');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(readHist(), null, 2)], { type: 'application/json' }));
+  a.download = 'qris-history.json'; a.click();
 }
 
 async function importHistory(ev) {
   const f = ev.target.files?.[0]; if (!f) return;
-  try {
-    const arr = JSON.parse(await f.text());
-    if (!Array.isArray(arr)) throw 0;
-    const cur = readHist();
-    arr.forEach(h => { if (h.raw && !cur.some(x => x.raw === h.raw)) cur.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: h.ts || Date.now(), raw: h.raw, name: h.name || '-', amount: h.amount || '-' }); });
-    writeHist(cur); renderHistory(); toast('riwayat diimpor');
-  } catch (e) { toast('file tidak valid', true); }
-  ev.target.value = '';
+  const arr = JSON.parse(await f.text()); if (!Array.isArray(arr)) return toast('JSON tidak valid', true);
+  const cur = readHist(); arr.forEach(h => { if (h.raw && !cur.some(x => x.raw === h.raw)) cur.push(h); });
+  writeHist(cur); renderHistory(); ev.target.value = ''; toast('riwayat diimpor');
 }
 
-function clearHistory() {
-  if (!confirm('Hapus semua riwayat?')) return;
-  writeHist([]); renderHistory(); log('riwayat dihapus');
+function clearHistory() { if (confirm('Hapus semua riwayat?')) { writeHist([]); renderHistory(); } }
+
+async function copyPayload() {
+  const t = $('raw').textContent || $('payload').value;
+  if (!t) return toast('kosong', true);
+  await navigator.clipboard.writeText(t); toast('disalin');
 }
 
-function exportLog() {
-  const blob = new Blob([$('log').innerText], { type: 'text/plain' });
+function download(kind) {
+  if (!lastOut) return toast('belum ada QR', true);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'qris-log.txt'; a.click();
+  a.href = kind === 'png' ? $('qr').querySelector('canvas').toDataURL('image/png') : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lastOut.svg);
+  a.download = `qris-${Date.now()}.${kind}`; a.click();
 }
 
-/* ---------- reset / init ---------- */
 function resetAll() {
-  if (!confirm('Reset semua isian?')) return;
   if (streaming) stopCamera();
-  ['payload', 'merchantId', 'merchantPan', 'merchantName', 'merchantCity', 'mcc', 'amount'].forEach(i => setVal(i, ''));
-  $('qr').innerHTML = ''; $('raw').textContent = ''; $('hex').textContent = ''; $('log').innerHTML = '';
-  $('batch').innerHTML = '';
-  model = null; lastRaw = ''; lastOut = null;
+  model = null; rawBaseline = ''; lastRaw = ''; lastOut = null;
+  $('payload').value = ''; $('qr').innerHTML = ''; $('raw').textContent = ''; $('hex').textContent = ''; $('stats').textContent = '—';
   renderTlv();
   setBadge($('scan'), 'belum ada hasil scan', 'idle');
-  setBadge($('verify'), 'belum ada output', 'idle');
-  log('form direset');
+  setBadge($('verify'), 'encoder siap', 'ok');
+  log('reset');
 }
 
 function installApp() {
-  if (!installEvt) return toast('install tidak tersedia');
+  if (!installEvt) return;
   installEvt.prompt();
-  installEvt.userChoice.then(c => { if (c.outcome === 'accepted') toast('app dipasang'); installEvt = null; $('btnInstall').disabled = true; });
+  installEvt.userChoice.then(c => { if (c.outcome === 'accepted') toast('terpasang'); installEvt = null; $('btnInstall').disabled = true; });
 }
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btnInstall').disabled = false; });
 window.addEventListener('pagehide', () => streaming && stopCamera());
-
 document.addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
 document.addEventListener('dragleave', () => $('drop').classList.remove('over'));
-document.addEventListener('drop', e => {
-  e.preventDefault(); $('drop').classList.remove('over');
-  const f = e.dataTransfer?.files?.[0];
-  if (f && f.type.startsWith('image/')) handleBlob(f);
-});
-document.addEventListener('paste', e => {
-  const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
-  if (it) handleBlob(it.getAsFile());
-});
-
-$('payload').addEventListener('paste', () => {
-  setTimeout(() => {
-    const txt = $('payload').value.trim();
-    if (/^000201/.test(txt)) handleScan(txt, true);
-  }, 0);
-});
+document.addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); const f = e.dataTransfer?.files?.[0]; if (f?.type.startsWith('image/')) handleBlob(f); });
+document.addEventListener('paste', e => { const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/')); if (it) handleBlob(it.getAsFile()); });
+$('payload').addEventListener('paste', () => setTimeout(() => { const t = $('payload').value.trim(); if (/^000201/.test(t)) { handleScan(t, true); generate(); } }, 0));
 
 (function init() {
-  Object.keys(KNOWN).forEach(t => {
-    const o = document.createElement('option'); o.value = t; o.textContent = `${t} — ${KNOWN[t]}`; $('addTag').appendChild(o);
-  });
-  $('addTag').value = '54';
-  loadSettings();
-  renderTlv(); renderPresets(); renderHistory();
+  loadSettings(); renderPresets(); renderHistory();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(e => log('SW gagal: ' + e.message));
   }
   ensureEncoder()
-    .then(() => log('encoder siap'))
-    .catch(() => log('encoder GAGAL — cek lib/qrcode.js atau jaringan'));
-  log('siap · ' + (typeof jsQR === 'function' ? 'decoder ok' : 'decoder belum dimuat'));
+    .then(() => { setBadge($('verify'), 'encoder siap', 'ok'); log('encoder siap'); })
+    .catch(() => { setBadge($('verify'), 'encoder gagal', 'bad'); log('encoder gagal'); });
+  loadDecoder().then(() => log('decoder ok')).catch(() => log('decoder gagal'));
 })();
 </script>
 </body>
