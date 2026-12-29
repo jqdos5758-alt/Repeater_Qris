@@ -14,6 +14,7 @@
 
 <script>
 window.QR_ENC = false;
+window.QR_DEC = false;
 (function () {
   const ENC = ['lib/qrcode.js',
     'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
@@ -146,7 +147,7 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
   <fieldset>
     <legend>3. INJEKSI</legend>
     <label>Payload</label>
-    <textarea id="payload" rows="3" placeholder="' UNION SELECT 1,2,3--" oninput="onPayload()"></textarea>
+    <textarea id="payload" rows="3" placeholder="paste string QRIS (000201...) atau payload uji" oninput="onPayload()"></textarea>
 
     <label>Mode</label>
     <select id="mode" onchange="onMode()">
@@ -238,7 +239,7 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
   </fieldset>
 
   <div class="warn">
-    CRC-16/CCITT-FALSE dihitung atas byte UTF-8 sampai <code>6304</code>. QR valid secara struktur EMVCo, merchant tetap fiktif.
+    CRC-16/CCITT-FALSE dihitung atas byte UTF-8 sampai <code>6304</code>. Gunakan mode <code>patch</code> atau <code>sanitized</code> untuk uji kompatibilitas scanner EMVCo.
     Buka lewat HTTPS atau localhost agar kamera dan service worker aktif.
   </div>
 </div>
@@ -249,6 +250,8 @@ tr.sub td.t { padding-left:14px; color:#8c8; }
 <script>
 const enc = new TextEncoder();
 const $ = id => document.getElementById(id);
+const getVal = id => $(id)?.value ?? '';
+const setVal = (id, v) => { const el = $(id); if (el) el.value = v ?? ''; };
 const video = $('video'), sc = $('scanCanvas'), sctx = sc.getContext('2d', { willReadFrequently: true });
 
 const HKEY='qris_history_v1', SKEY='qris_settings_v1', PKEY='qris_presets_v1';
@@ -256,7 +259,21 @@ let model = null, streaming = false, rafId = null, detector = null, stream = nul
 
 const KNOWN = {'00':'Payload Format','01':'Point of Initiation','26':'Merchant Account','51':'Merchant Account 51','52':'MCC','53':'Currency','54':'Amount','55':'Tip Indicator','56':'Tip Fixed','57':'Tip Percent','58':'Country','59':'Merchant Name','60':'Merchant City','61':'Postal','62':'Additional Data','63':'CRC','64':'Language','80':'Unreserved 80'};
 
-function patchUtf8() { if (typeof qrcode === 'function') qrcode.stringToBytes = s => Array.from(enc.encode(s)); }
+function patchUtf8() {
+  if (typeof qrcode === 'function') {
+    qrcode.stringToBytes = s => Array.from(enc.encode(s));
+  }
+}
+
+async function ensureEncoder() {
+  if (typeof qrcode !== 'function' || !window.QR_ENC) {
+    await loadEncoder();
+  }
+  if (typeof qrcode !== 'function') {
+    throw new Error('encoder QR tidak tersedia');
+  }
+  patchUtf8();
+}
 
 function toast(msg, err) {
   const t = $('toast');
@@ -273,15 +290,14 @@ function log(msg) {
 }
 
 function reloadEncoder() {
-  loadEncoder().then(() => { patchUtf8(); toast('encoder siap'); log('encoder dimuat ulang'); })
+  window.QR_ENC = false;
+  loadEncoder()
+    .then(() => { patchUtf8(); toast('encoder siap'); log('encoder dimuat ulang'); })
     .catch(() => { toast('encoder gagal dimuat', true); log('encoder gagal: semua sumber ditolak'); });
 }
 
 /* ---------- primitif ---------- */
 const byteLen = s => enc.encode(s).length;
-
-function hashPayload(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function digitsFrom(seed, n) { let x = seed >>> 0 || 1, o = ''; for (let i = 0; i < n; i++) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; o += x % 10; } return o; }
 
 function crc16(bytes) {
   let c = 0xFFFF;
@@ -362,7 +378,7 @@ function setBadge(el, txt, kind) { el.textContent = txt; el.className = 'badge '
 
 /* ---------- pengaturan ---------- */
 function saveSettings() {
-  const s = { mode: $('mode').value, ecc: $('ecc').value, mod: $('mod').value, amountMode: $('amountMode').value, amountFixed: $('amountFixed').value, amountMult: $('amountMult').value, stripNL: $('stripNL').checked, patch: [...document.querySelectorAll('.pchk:checked')].map(c => c.value) };
+  const s = { mode: $('mode').value, ecc: $('ecc').value, mod: $('mod').value, amountMode: $('amountMode').value, amountFixed: $('amountFixed').value, amountMult: $('amountMult').value, stripNL: $('stripNL').checked };
   try { localStorage.setItem(SKEY, JSON.stringify(s)); } catch (e) {}
 }
 function loadSettings() {
@@ -452,6 +468,7 @@ async function handleBlob(blob) {
 
 /* ---------- hasil scan ---------- */
 function handleScan(text, fromHistory) {
+  text = String(text || '').trim();
   if (!text) return;
   if (!fromHistory) { if (text === lastRaw) return; lastRaw = text; }
 
@@ -572,21 +589,21 @@ function addTagRow() {
 const scheduleApply = () => { clearTimeout(applyTimer); applyTimer = setTimeout(() => applyModel(), 250); };
 
 function applyModel(silent) {
-  if (!model?.length) { $('payload').value = ''; return; }
+  if (!model?.length) { setVal('payload', ''); return; }
   let p;
   try { p = serialize(model.filter(n => n.tag !== '63').sort((a, b) => +a.tag - +b.tag)); }
   catch (e) { setBadge($('verify'), e.message, 'bad'); return; }
 
   const full = p + '6304' + crc16(enc.encode(p + '6304'));
-  $('payload').value = full;
+  setVal('payload', full);
 
   const t26 = model.find(n => n.tag === '26');
-  $('merchantId').value = getTag(t26?.subs, '02');
-  $('merchantPan').value = getTag(t26?.subs, '01');
-  $('merchantName').value = getTag(model, '59');
-  $('merchantCity').value = getTag(model, '60');
-  $('mcc').value = getTag(model, '52');
-  $('amount').value = getTag(model, '54');
+  setVal('merchantId', getTag(t26?.subs, '02'));
+  setVal('merchantPan', getTag(t26?.subs, '01'));
+  setVal('merchantName', getTag(model, '59'));
+  setVal('merchantCity', getTag(model, '60'));
+  setVal('mcc', getTag(model, '52'));
+  setVal('amount', getTag(model, '54'));
 
   const chk = validate(enc.encode(full));
   const rc = crc16(enc.encode(full.slice(0, -4)));
@@ -604,20 +621,11 @@ function reparse() {
   model = m; renderTlv(); applyModel(true); log('TLV disusun ulang dari payload');
 }
 
-function clearTlv() { model = null; renderTlv(); $('payload').value = ''; log('TLV dikosongkan'); }
-
-/* ---------- field → model ---------- */
-function bindField(id, fn) { $(id).oninput = () => { fn($(id).value); applyModel(true); }; }
-bindField('merchantId', v => setSub('26', '02', v));
-bindField('merchantPan', v => setSub('26', '01', v));
-bindField('merchantName', v => setTag('59', v));
-bindField('merchantCity', v => setTag('60', v));
-bindField('mcc', v => setTag('52', v));
-bindField('amount', v => setTag('54', v));
+function clearTlv() { model = null; renderTlv(); setVal('payload', ''); log('TLV dikosongkan'); }
 
 function onPayload() {
-  const p = $('payload').value;
-  if (!p.trim()) return;
+  const p = $('payload').value.trim();
+  if (!p) return;
   if (!model) { model = [{ tag: '00', val: '01' }]; renderTlv(); }
   if (!hasTemplate(model)) setSub('26', '00', 'ID.CO.QRIS.WWW');
   if (!getTag(model, '52')) setTag('52', '5812');
@@ -712,9 +720,10 @@ function randomizeAmount() {
   toast('nominal jadi Rp ' + v);
 }
 
-function batchRandom() {
+async function batchRandom() {
   const n = Math.min(12, Math.max(1, Number($('randCount').value) || 6));
   try {
+    await ensureEncoder();
     if (!document.querySelector('.rchk:checked')) throw new Error('pilih minimal satu tag');
     const grid = $('batch');
     grid.innerHTML = '';
@@ -746,7 +755,7 @@ function build() {
 
   if (mode === 'raw') {
     let blob = $('stripNL').checked ? pl.replace(/[\r\n]+/g, ' ') : pl;
-    if (blob.trim()) {
+    if (blob.trim() && !/^000201/.test(blob.trim())) {
       const ch = chunkBytes(blob, 99);
       if (ch.length > 20) throw new Error(`${ch.length} chunk > 20 tag (80-99)`);
       ch.forEach((c, i) => nodes.push({ tag: String(80 + i), val: c }));
@@ -813,10 +822,11 @@ function renderQR(data, ecc, modPx) {
 let lastOut = null;
 
 async function generate() {
-  try { await loadEncoder(); patchUtf8(); }
-  catch (e) {
+  try {
+    await ensureEncoder();
+  } catch (e) {
     setBadge($('verify'), 'encoder gagal dimuat', 'bad');
-    toast('encoder tidak bisa dimuat, cek folder lib/', true);
+    toast('encoder tidak bisa dimuat, cek folder lib/ atau koneksi', true);
     return;
   }
 
@@ -826,7 +836,7 @@ async function generate() {
   try {
     let data, info;
     if (mode === 'text') {
-      data = `PAYLOAD:${$('payload').value}|MERCHANT:${$('merchantId').value}|AMOUNT:${$('amount').value}`;
+      data = `PAYLOAD:${$('payload').value}|MERCHANT:${getVal('merchantId')}|AMOUNT:${getVal('amount')}`;
       info = `teks ${byteLen(data)} byte`;
     } else {
       data = build();
@@ -870,7 +880,7 @@ function download(kind) {
 }
 
 function sendRequest() {
-  const m = $('merchantId').value, p = $('payload').value;
+  const p = $('payload').value;
   if (!p) return toast('payload kosong', true);
   log('POST http://127.0.0.1:8080/api/deposit');
   setTimeout(() => { log(`inject: ${p.slice(0, 120)}${p.length > 120 ? '…' : ''}`); setTimeout(() => toast('request simulasi terkirim'), 600); }, 400);
@@ -973,7 +983,7 @@ function exportLog() {
 function resetAll() {
   if (!confirm('Reset semua isian?')) return;
   if (streaming) stopCamera();
-  ['payload', 'merchantId', 'merchantPan', 'merchantName', 'merchantCity', 'mcc', 'amount'].forEach(i => $(i).value = '');
+  ['payload', 'merchantId', 'merchantPan', 'merchantName', 'merchantCity', 'mcc', 'amount'].forEach(i => setVal(i, ''));
   $('qr').innerHTML = ''; $('raw').textContent = ''; $('hex').textContent = ''; $('log').innerHTML = '';
   $('batch').innerHTML = '';
   model = null; lastRaw = ''; lastOut = null;
@@ -1004,6 +1014,13 @@ document.addEventListener('paste', e => {
   if (it) handleBlob(it.getAsFile());
 });
 
+$('payload').addEventListener('paste', () => {
+  setTimeout(() => {
+    const txt = $('payload').value.trim();
+    if (/^000201/.test(txt)) handleScan(txt, true);
+  }, 0);
+});
+
 (function init() {
   Object.keys(KNOWN).forEach(t => {
     const o = document.createElement('option'); o.value = t; o.textContent = `${t} — ${KNOWN[t]}`; $('addTag').appendChild(o);
@@ -1014,7 +1031,8 @@ document.addEventListener('paste', e => {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(e => log('SW gagal: ' + e.message));
   }
-  loadEncoder().then(() => { patchUtf8(); log('encoder siap'); })
+  ensureEncoder()
+    .then(() => log('encoder siap'))
     .catch(() => log('encoder GAGAL — cek lib/qrcode.js atau jaringan'));
   log('siap · ' + (typeof jsQR === 'function' ? 'decoder ok' : 'decoder belum dimuat'));
 })();
