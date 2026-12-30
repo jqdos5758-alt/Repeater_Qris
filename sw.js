@@ -1,4 +1,4 @@
-const CACHE = 'qris-v11';
+const CACHE = 'qris-v12';
 const ASSETS = [
   './',
   './index.html',
